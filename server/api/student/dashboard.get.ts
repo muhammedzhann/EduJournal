@@ -8,6 +8,7 @@ export default defineEventHandler(async (event) => {
   const [result, subjects, semesters] = await Promise.all([
     query(
     `SELECT s.full_name, s.student_number, g.name AS group_name, g.course_number,
+            (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Almaty')::date::text AS today,
             COUNT(DISTINCT gs.subject_id)::int AS subject_count,
             COUNT(DISTINCT a.id)::int AS assessment_count,
             (
@@ -31,6 +32,7 @@ export default defineEventHandler(async (event) => {
                  public.calculate_subject_average(student.id, gs.id) AS average_score
           FROM public.group_subjects gs
           JOIN public.students student ON student.group_id = gs.group_id
+          WHERE gs.group_id = (SELECT group_id FROM public.students WHERE id = $1)
           GROUP BY gs.id, student.id
         ), ranked_performance AS (
           SELECT group_subject_id, student_id, average_score,
@@ -61,7 +63,8 @@ export default defineEventHandler(async (event) => {
      ),
      query(
        `SELECT DISTINCT sem.id, sem.academic_year, sem.term,
-               sem.start_date::text AS start_date, sem.end_date::text AS end_date
+               sem.start_date::text AS start_date, sem.end_date::text AS end_date,
+               sem.session_end_date::text AS session_end_date
         FROM public.students student
         JOIN public.group_subjects gs ON gs.group_id = student.group_id
         JOIN public.semesters sem ON sem.id = gs.semester_id

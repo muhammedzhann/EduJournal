@@ -19,16 +19,16 @@ const tones = {
 </script>
 
 <template>
-  <div class="surface p-5">
-    <div class="flex items-start justify-between">
+  <div class="surface metric-card card-padding min-w-0">
+    <div class="flex items-start justify-between gap-2">
       <div>
-        <p class="text-xs font-semibold text-slate-500">{{ t(label) }}</p>
-        <p class="mt-3 text-[28px] font-extrabold tracking-tight text-slate-900">{{ value ?? '—' }}</p>
+        <p class="text-sm font-semibold text-slate-700">{{ t(label) }}</p>
+        <p class="mt-3 metric-value font-bold tracking-tight text-slate-900">{{ value ?? '—' }}</p>
       </div>
-      <span class="grid h-10 w-10 place-items-center rounded-xl" :class="tones[tone ?? 'blue']">
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" :class="tones[tone ?? 'blue']">
         <component :is="icon" :size="19" />
       </span>
     </div>
-    <p class="mt-3 text-[11px] text-slate-400">{{ t(detail) }}</p>
+    <p class="mt-3 text-xs text-slate-400">{{ t(detail) }}</p>
   </div>
 </template>

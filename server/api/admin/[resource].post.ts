@@ -1,26 +1,25 @@
 import { hash } from 'bcryptjs'
-import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
+import { isStudentUsername, STUDENT_USERNAME_FORMAT_MESSAGE } from '#shared/constants/account-credentials'
 import { withTransaction } from '../../utils/db'
 import { requireRole } from '../../utils/auth'
 import { readBodySchema } from '../../utils/validation'
+import { requireActiveGroup } from '../../services/academic/active-group'
+import { accountPasswordSchema, accountUsernameSchema } from '../../utils/account-validation'
+import { scheduleEntrySchema } from '../../utils/schedule-validation'
 
 const id = z.coerce.number().int().positive()
-const password = z.string().min(8).max(72).refine(
-  (value) => Buffer.byteLength(value, 'utf8') <= 72,
-  'Құпиясөз 72 байттан аспауы керек.'
-)
 const schemas = {
   students: z.object({
-    username: z.string().trim().min(3).max(50),
-    password,
+    username: accountUsernameSchema,
+    password: accountPasswordSchema,
     fullName: z.string().trim().min(2).max(150),
     groupId: id,
     nationalId: z.string().regex(/^\d{12}$/, 'ЖСН 12 цифрдан тұруы керек.')
   }),
   teachers: z.object({
-    username: z.string().trim().min(3).max(50),
-    password,
+    username: accountUsernameSchema,
+    password: accountPasswordSchema,
     fullName: z.string().trim().min(2).max(150),
     department: z.string().trim().min(2).max(120)
   }),
@@ -28,18 +27,10 @@ const schemas = {
   subjects: z.object({ name: z.string().trim().min(1).max(120), code: z.string().trim().min(1).max(20) }),
   semesters: z.object({
     academicYear: z.string().regex(/^\d{4}-\d{4}$/),
-    term: z.number().int().min(1).max(2),
-    startDate: z.string().date(),
-    endDate: z.string().date()
-  }).refine((value) => value.endDate >= value.startDate, 'Семестр соңы басталу күнінен кейін болуы керек.'),
+    term: z.number().int().min(1).max(2)
+  }),
   assignments: z.object({ teacherId: id, groupId: id, subjectId: id, semesterId: id }),
-  schedule: z.object({
-    assignmentId: id,
-    dayOfWeek: z.number().int().min(1).max(7),
-    startTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
-    endTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
-    room: z.string().trim().min(1).max(50)
-  }).refine((value) => value.endTime > value.startTime, 'Сабақтың аяқталу уақыты басталу уақытынан кейін болуы керек.')
+  schedule: scheduleEntrySchema
 } as const
 
 export default defineEventHandler(async (event) => {
@@ -53,7 +44,11 @@ export default defineEventHandler(async (event) => {
   const created = await withTransaction(async (client) => {
     if (key === 'students') {
       const body = await readBodySchema(event, schemas.students)
+      if (!isStudentUsername(body.username)) {
+        throw createError({ statusCode: 400, message: STUDENT_USERNAME_FORMAT_MESSAGE })
+      }
       const passwordHash = await hash(body.password, 12)
+      await requireActiveGroup(client, body.groupId)
       const user = await client.query<{ id: string }>(
         `INSERT INTO public.users (username, password_hash, role)
          VALUES ($1, $2, 'student') RETURNING id`,
@@ -61,16 +56,10 @@ export default defineEventHandler(async (event) => {
       )
       const userId = user.rows[0]?.id
       if (!userId) throw createError({ statusCode: 500, message: 'Пайдаланушыны жасау мүмкін болмады.' })
-      const student = await client.query<{ id: string }>(
-        `INSERT INTO public.students (user_id, full_name, group_id, student_number, national_id)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-        [userId, body.fullName, body.groupId, `__pending_${randomUUID()}`, body.nationalId]
-      )
-      const studentId = student.rows[0]?.id
-      if (!studentId) throw createError({ statusCode: 500, message: 'Студентті жасау мүмкін болмады.' })
       return client.query(
-        `UPDATE public.students SET student_number = $2 WHERE id = $1 RETURNING id`,
-        [studentId, `STU-${studentId.padStart(6, '0')}`]
+        `INSERT INTO public.students (user_id, full_name, group_id, national_id)
+         VALUES ($1, $2, $3, $4) RETURNING id`,
+        [userId, body.fullName, body.groupId, body.nationalId]
       )
     }
     if (key === 'teachers') {
@@ -107,22 +96,23 @@ export default defineEventHandler(async (event) => {
     if (key === 'semesters') {
       const body = await readBodySchema(event, schemas.semesters)
       return client.query(
-        `INSERT INTO public.semesters (academic_year, term, start_date, end_date)
-         VALUES ($1, $2, $3, $4) RETURNING id`,
-        [body.academicYear, body.term, body.startDate, body.endDate]
+        `INSERT INTO public.semesters (academic_year, term)
+         VALUES ($1, $2) RETURNING id`,
+        [body.academicYear, body.term]
       )
     }
     if (key === 'schedule') {
       const body = await readBodySchema(event, schemas.schedule)
       return client.query(
         `INSERT INTO public.schedule_entries
-           (teacher_assignment_id, day_of_week, start_time, end_time, classroom)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-        [body.assignmentId, body.dayOfWeek, body.startTime, body.endTime, body.room]
+           (teacher_assignment_id, day_of_week, start_time, end_time, classroom, lesson_type)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+        [body.assignmentId, body.dayOfWeek, body.startTime, body.endTime, body.room, body.lessonType ?? null]
       )
     }
 
     const body = await readBodySchema(event, schemas.assignments)
+    await requireActiveGroup(client, body.groupId)
     const groupSubject = await client.query<{ id: string }>(
       `INSERT INTO public.group_subjects (group_id, subject_id, semester_id)
        VALUES ($1, $2, $3)

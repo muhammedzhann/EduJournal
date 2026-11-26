@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS public.announcements (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    author_id BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
+    group_id BIGINT REFERENCES public.groups(id),
+    title VARCHAR(120) NOT NULL,
+    message VARCHAR(4000) NOT NULL,
+    important BOOLEAN NOT NULL DEFAULT FALSE,
+    expires_on DATE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

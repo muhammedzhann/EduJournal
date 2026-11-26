@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     `SELECT
        (SELECT COUNT(*) FROM public.students) AS students,
        (SELECT COUNT(*) FROM public.teachers) AS teachers,
-       (SELECT COUNT(*) FROM public.groups) AS groups,
+       (SELECT COUNT(*) FROM public.groups WHERE archived_at IS NULL) AS groups,
        (SELECT COUNT(*) FROM public.subjects) AS subjects,
        (SELECT ROUND(AVG(public.calculate_subject_average(s.id, gs.id)), 1)
         FROM public.students s

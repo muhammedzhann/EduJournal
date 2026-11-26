@@ -1,5 +1,7 @@
 {
   "recommendations": [
-    "ms-ossdata.vscode-postgresql"
+    "ms-ossdata.vscode-pgsql",
+    "ckolkman.vscode-postgres",
+    "lirobi.phone-preview"
   ]
 }

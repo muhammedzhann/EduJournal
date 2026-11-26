@@ -94,7 +94,7 @@ async function seed() {
       client,
       `SELECT id FROM public.semesters
        WHERE academic_year = $1 AND term = $2 AND start_date = $3`,
-      ['2026-2027', 1, '2027-01-16'],
+      ['2026-2027', 2, '2027-03-01'],
       'semester'
     )
     const subjectRows = await client.query(

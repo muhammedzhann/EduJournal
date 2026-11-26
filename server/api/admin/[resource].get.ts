@@ -8,7 +8,13 @@ const resourceQueries = {
              JOIN public.users u ON u.id = s.user_id
              JOIN public.groups g ON g.id = s.group_id
              ORDER BY s.full_name`,
-  teachers: `SELECT t.id, t.user_id, u.username, u.is_active, t.full_name, t.department
+  teachers: `SELECT t.id, t.user_id, u.username, u.is_active, t.full_name, t.department,
+                    ARRAY(
+                      SELECT DISTINCT gs.subject_id::text
+                      FROM public.teacher_assignments ta
+                      JOIN public.group_subjects gs ON gs.id = ta.group_subject_id
+                      WHERE ta.teacher_id = t.id
+                    ) AS subject_ids
              FROM public.teachers t
              JOIN public.users u ON u.id = t.user_id
              ORDER BY t.full_name`,
@@ -16,6 +22,7 @@ const resourceQueries = {
                   COUNT(DISTINCT s.id)::int AS student_count
            FROM public.groups g
            LEFT JOIN public.students s ON s.group_id = g.id
+           WHERE g.archived_at IS NULL
            GROUP BY g.id
            ORDER BY g.course_number, g.name`,
   subjects: `SELECT id, name, code FROM public.subjects ORDER BY name`,
@@ -34,8 +41,9 @@ const resourceQueries = {
   schedule: `SELECT entry.id, entry.teacher_assignment_id AS assignment_id,
                     entry.day_of_week, to_char(entry.start_time, 'HH24:MI') AS start_time,
                     to_char(entry.end_time, 'HH24:MI') AS end_time,
-                    entry.classroom AS room, g.name AS group_name, s.name AS subject_name,
-                    t.full_name AS teacher_name, sem.id AS semester_id,
+                    entry.classroom AS room, entry.lesson_type, g.name AS group_name,
+                    s.id AS subject_id, s.code AS subject_code, s.name AS subject_name,
+                    t.id AS teacher_id, t.full_name AS teacher_name, sem.id AS semester_id,
                     sem.academic_year, sem.term,
                     sem.start_date::text AS start_date, sem.end_date::text AS end_date
              FROM public.schedule_entries entry

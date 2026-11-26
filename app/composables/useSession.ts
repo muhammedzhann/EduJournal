@@ -1,12 +1,13 @@
-import type { AuthUser } from '../../server/utils/auth'
+import type { AuthUser } from '#shared/types/authentication'
 
 export function useSession() {
   const user = useState<AuthUser | null>('auth-user', () => null)
   const ready = useState('auth-ready', () => false)
+  const requestFetch = useRequestFetch()
 
   async function refresh() {
     try {
-      const result = await $fetch<{ user: AuthUser }>('/api/auth/me')
+      const result = await requestFetch<{ user: AuthUser }>('/api/auth/me')
       user.value = result.user
     } catch (error) {
       if (getResponseStatus(error) !== 401) throw error

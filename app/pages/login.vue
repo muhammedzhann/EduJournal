@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { BookOpen, Eye, EyeOff, GraduationCap, Moon, ShieldCheck, Sun } from '@lucide/vue'
-import type { AuthUser } from '../../server/utils/auth'
+import { Eye, EyeOff, ShieldCheck } from '@lucide/vue'
+import { brandName } from '#shared/constants/brand'
+import type { AuthUser } from '#shared/types/authentication'
 
 definePageMeta({ layout: false })
 
@@ -11,7 +12,6 @@ const showPassword = ref(false)
 const busy = ref(false)
 const errorMessage = ref('')
 const { user } = useSession()
-const { isDark, toggleTheme } = useTheme()
 const { t } = useLocale()
 
 onMounted(async () => {
@@ -23,6 +23,7 @@ onMounted(async () => {
 })
 
 async function submit() {
+  if (busy.value) return
   errorMessage.value = ''
   busy.value = true
   try {
@@ -46,105 +47,88 @@ async function submit() {
 
 <template>
   <main class="grid min-h-screen bg-white lg:grid-cols-[1.05fr_.95fr]">
-    <section class="relative hidden overflow-hidden bg-[#10264a] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
+    <section class="relative hidden overflow-hidden bg-gradient-to-br from-[#111623] via-[#162743] to-[#244a72] px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
       <div class="absolute -right-36 -top-32 h-[490px] w-[490px] rounded-full border border-white/10" />
       <div class="absolute -right-16 top-10 h-[330px] w-[330px] rounded-full border border-white/10" />
       <div class="absolute -bottom-48 -left-28 h-[520px] w-[520px] rounded-full bg-blue-500/10 blur-2xl" />
-      <NuxtLink to="/" class="relative z-10 flex items-center gap-3">
-        <span class="grid h-11 w-11 place-items-center rounded-xl bg-blue-500"><BookOpen :size="22" /></span>
-        <span class="text-lg font-extrabold tracking-tight">EduJournal</span>
+      <NuxtLink to="/" class="relative z-10 self-start">
+        <AppBrand large inverted />
       </NuxtLink>
-      <div class="relative z-10 max-w-xl pb-16">
-        <span class="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-blue-100">
-          <GraduationCap :size="14" /> {{ t('Университеттің цифрлық кеңістігі') }}
-        </span>
-        <h1 class="text-4xl font-extrabold leading-tight tracking-tight xl:text-5xl">
-          {{ t('Білім сапасын') }}<br><span class="text-blue-300">{{ t('бірге арттырайық.') }}</span>
-        </h1>
-        <p class="mt-5 max-w-md text-sm leading-7 text-blue-100/70">
-          {{ t('Бағалар, оқу топтары және тапсырмалар — оқу үдерісінің бәрі бір сенімді платформада.') }}
+      <div class="relative z-10 max-w-xl py-12">
+        <p class="text-3xl font-bold leading-tight tracking-tight xl:text-5xl">
+          {{ t('Университеттің электрондық журналы') }}
         </p>
-        <div class="mt-10 flex gap-7">
-          <div><p class="text-xl font-bold">10+</p><p class="mt-1 text-[11px] text-blue-100/60">{{ t('студент') }}</p></div>
-          <div class="h-10 w-px bg-white/15" />
-          <div><p class="text-xl font-bold">4</p><p class="mt-1 text-[11px] text-blue-100/60">{{ t('пән') }}</p></div>
-          <div class="h-10 w-px bg-white/15" />
-          <div><p class="text-xl font-bold">24/7</p><p class="mt-1 text-[11px] text-blue-100/60">қолжетімділік</p></div>
-        </div>
+        <p class="mt-5 max-w-md text-base leading-relaxed text-blue-100">
+          {{ t('Бағалар, сабақ кестесі және тапсырмалар бір жерде.') }}
+        </p>
       </div>
-      <p class="relative z-10 text-[11px] text-blue-100/50">{{ t('© 2026 EduJournal · Университеттің электронды журналы') }}</p>
+      <p class="relative z-10 text-xs text-blue-100">© 2026 {{ brandName }}</p>
     </section>
 
-    <section class="flex items-center justify-center px-6 py-12">
+    <section class="flex items-center justify-center px-6 py-6">
       <div class="w-full max-w-[410px]">
         <div class="mb-6 flex justify-end gap-2">
           <LocalePicker />
-          <button
-            type="button"
-            class="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
-            :title="t(isDark ? 'Жарық режим' : 'Қараңғы режим')"
-            :aria-label="t(isDark ? 'Жарық режимге ауысу' : 'Қараңғы режимге ауысу')"
-            @click="toggleTheme"
-          >
-            <Sun v-if="isDark" :size="17" /><Moon v-else :size="17" />
-          </button>
         </div>
-        <NuxtLink to="/" class="mb-12 flex items-center justify-center gap-2 text-lg font-extrabold text-slate-900 lg:hidden">
-          <BookOpen :size="22" class="text-blue-600" /> EduJournal
+        <NuxtLink to="/" class="mb-6 flex items-center justify-center lg:hidden">
+          <AppBrand />
         </NuxtLink>
-        <div class="mb-9">
-          <span class="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-600"><ShieldCheck :size="23" /></span>
-          <p class="text-xs font-bold uppercase tracking-[.13em] text-blue-600">{{ t('Қош келдіңіз') }}</p>
-          <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ t('Аккаунтқа кіру') }}</h2>
-          <p class="mt-2 text-sm text-slate-500">{{ t('Жалғастыру үшін логин мен құпиясөзді енгізіңіз.') }}</p>
-        </div>
-
-        <form class="space-y-5" @submit.prevent="submit">
+        <h1 id="login-title" class="mb-6 text-2xl font-bold text-slate-900">{{ t('Аккаунтқа кіру') }}</h1>
+        <form class="space-y-5" aria-labelledby="login-title" @submit.prevent="submit">
+          <div>
+            <label class="block">
+              <span class="mb-2 block text-sm font-bold text-slate-700">{{ t(adminMode ? 'Әкімші логині' : 'Логин немесе ЖСН') }}</span>
+              <input
+                v-model="identifier"
+                class="input-field login-input"
+                autocomplete="username"
+                :maxlength="adminMode ? 50 : 150"
+                :placeholder="t(adminMode ? 'Әкімші логині' : 'Логиніңіз немесе 12 цифрлы ЖСН')"
+                :aria-describedby="adminMode ? undefined : 'login-identifier-hint'"
+                required
+              >
+            </label>
+            <p v-if="!adminMode" id="login-identifier-hint" class="mt-1.5 text-sm text-slate-600">{{ t('Студент Gmail, логин немесе ЖСН арқылы, оқытушы Gmail, логин немесе аты-жөні арқылы кіре алады.') }}</p>
+          </div>
           <label class="block">
-            <span class="mb-2 block text-xs font-bold text-slate-700">{{ t(adminMode ? 'Әкімші логині' : 'Логин немесе ЖСН') }}</span>
-            <input
-              v-model="identifier"
-              class="input-field"
-              autocomplete="username"
-              :maxlength="adminMode ? 50 : 150"
-              :placeholder="t(adminMode ? 'Әкімші логині' : 'Логиніңіз немесе 12 цифрлы ЖСН')"
-              required
-            >
-            <span v-if="!adminMode" class="mt-1.5 block text-[10px] text-slate-400">{{ t('Студент ЖСН-мен не логинмен, оқытушы логинімен кіреді.') }}</span>
-          </label>
-          <label class="block">
-            <span class="mb-2 block text-xs font-bold text-slate-700">{{ t('Құпиясөз') }}</span>
+            <span class="mb-2 block text-sm font-bold text-slate-700">{{ t('Құпиясөз') }}</span>
             <span class="relative block">
               <input
                 v-model="password"
-                class="input-field pr-12"
+                class="input-field login-input !pr-12"
                 :type="showPassword ? 'text' : 'password'"
                 autocomplete="current-password"
                 :placeholder="t('Құпиясөзіңіз')"
                 required
               >
-              <button type="button" class="absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-400" @click="showPassword = !showPassword" :aria-label="t('Құпиясөзді көрсету')">
+              <button type="button" class="absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-600" @click="showPassword = !showPassword" :aria-label="t('Құпиясөзді көрсету')">
                 <Eye v-if="!showPassword" :size="17" /><EyeOff v-else :size="17" />
               </button>
             </span>
           </label>
-          <p v-if="errorMessage" class="rounded-xl bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700">{{ errorMessage }}</p>
+          <p v-if="errorMessage" role="alert" class="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{{ t(errorMessage) }}</p>
           <button class="btn-primary w-full !min-h-12" :disabled="busy">
             {{ t(busy ? 'Тексерілуде…' : 'Қауіпсіз кіру') }}
           </button>
         </form>
 
-        <div class="mt-7 flex items-start gap-2 rounded-xl bg-slate-50 p-3.5 text-[11px] leading-relaxed text-slate-500">
+        <div class="mt-7 flex items-start gap-2 rounded-xl bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-600">
           <ShieldCheck :size="15" class="mt-0.5 shrink-0 text-emerald-600" />
           <span>{{ t('Жүйеге кіру деректерін әкімші береді. Өздігінен тіркелу қарастырылмаған.') }}</span>
         </div>
         <button
           type="button"
-          class="mt-4 text-xs font-semibold text-slate-500 hover:underline"
+          class="mt-4 control-text text-slate-600 hover:underline"
           @click="adminMode = !adminMode; identifier = ''; password = ''; errorMessage = ''"
         >{{ t(adminMode ? 'Кіру бетіне қайту' : 'Клиенттерді қолдау қызметі') }}</button>
-        <p class="mt-8 text-center text-[10px] text-slate-400">{{ t('Құпиясөз bcrypt арқылы қорғалады · Қауіпсіз сессия') }}</p>
       </div>
     </section>
   </main>
 </template>
+
+<style scoped>
+.login-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+</style>

@@ -35,9 +35,6 @@ VALUES
     ('Ақпарат өлшеуіш техн', 'IP4-06')
 ON CONFLICT (code) DO NOTHING;
 
-INSERT INTO public.semesters (academic_year, term, start_date, end_date)
-VALUES
-    ('2026-2027', 1, DATE '2026-09-01', DATE '2027-01-15'),
-    ('2026-2027', 1, DATE '2027-01-16', DATE '2027-06-30'),
-    ('2026-2027', 2, DATE '2027-01-16', DATE '2027-06-30')
+INSERT INTO public.semesters (academic_year, term)
+VALUES ('2026-2027', 1), ('2026-2027', 2)
 ON CONFLICT (academic_year, term, start_date, end_date) DO NOTHING;

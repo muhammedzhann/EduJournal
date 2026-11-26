@@ -1,6 +1,6 @@
 # EduJournal
 
-Қазақ тіліндегі университет электронды журналы. Nuxt интерфейсі PostgreSQL деректерін Nuxt Server API арқылы оқып, бағаларды дерекқорға сақтайды. Жоба демонстрациялық EduJournal брендімен жасалған; басқа жүйенің логотипі немесе жеке деректері қолданылмайды.
+**BAGA** — студенттерге, оқытушыларға және әкімшілерге арналған электронды журнал. Бағалар, тапсырмалар және сабақ кестесі Nuxt Server API арқылы PostgreSQL дерекқорында сақталады.
 
 ## Технологиялар
 
@@ -16,11 +16,11 @@ Prisma, Firebase, Supabase, MongoDB немесе Express қолданылмай�
 `.env` файлы жобаның түбірінде орналасады және Git-ке қосылмайды:
 
 ```env
-DATABASE_URL=postgresql://muha@localhost:5432/edujournal_db
+DATABASE_URL=postgresql://YOUR_LOCAL_ROLE@localhost:5432/edujournal_db
 NUXT_SESSION_MAX_AGE_SECONDS=43200
 ```
 
-PostgreSQL 18 қызметі мен `edujournal_db` базасы macOS-та жергілікті жұмыс істейді. Homebrew қондырғысының дерекқор файлдары әдетте `/opt/homebrew/var/postgresql@18` жолында болады; бұл бума сайттың кодынан бөлек. pgAdmin немесе VS Code PostgreSQL кеңейтімінде `localhost:5432`, database `edujournal_db`, user `muha` параметрлерімен қосылыңыз. Қосылу үшін жүйеде password сұралса, `.env` ішіне сыртқа таратылмайтын тиісті PostgreSQL құпиясөзін енгізіңіз.
+PostgreSQL 18 қызметі мен `edujournal_db` базасы macOS-та жергілікті жұмыс істейді. Homebrew қондырғысының дерекқор файлдары әдетте `/opt/homebrew/var/postgresql@18` жолында болады; бұл бума сайттың кодынан бөлек. pgAdmin немесе VS Code PostgreSQL кеңейтімінде `localhost:5432`, database `edujournal_db`, user ретінде PostgreSQL рөліңізді параметрлерімен қосылыңыз. Қосылу үшін жүйеде password сұралса, `.env` ішіне сыртқа таратылмайтын тиісті PostgreSQL құпиясөзін енгізіңіз.
 
 ## Кестелер және деректер моделі
 
@@ -45,75 +45,35 @@ PostgreSQL 18 қызметі мен `edujournal_db` базасы macOS-та же
 
 Демо seed-ке 2026–2027 оқу жылының 2-семестрі, тіркемедегі 3–4 курс топ атаулары және сол топтарда кездесетін пән атаулары қосылған. Тіркемедегі оқытушы деректері, уақыт пен аудитория көшірілмейді. Әкімші `/admin/schedule` бөлімінде бекітілген топ-пән-оқытушыны таңдап, аптаның күнін, уақытын және аудиториясын енгізеді; студент оны `/student/schedule` бөлімінде өз тобы бойынша көреді. Демо мұғалімдерге пәндер бөлініп беріледі (әр оқытушыға екі бөлек пән); seed бар бағаларды және тапсырмаларды сақтай отырып, демо бекітулердің оқытушысын сәйкестендіреді.
 
+## Project Structure
+
+| Directory | Responsibility |
+|---|---|
+| `app/pages` | Nuxt routes for login and each role |
+| `app/components` | Workspace shell, shared controls and feature views |
+| `app/composables`, `app/middleware`, `app/utils` | Session, localization, route access and client helpers |
+| `app/assets/css` | Theme tokens, typography, motion and component styles |
+| `server/api`, `server/services`, `server/utils` | Nitro routes, server operations, authorization and PostgreSQL access |
+| `shared/types` | Browser-safe API contracts |
+| `database` | Schema, numbered migrations and optional demo seed |
+| `tests` | Grade validation and opt-in API workflow verification |
+
 ## Орнату және іске қосу
 
-Node.js 20.6+, npm және PostgreSQL 18 қажет.
-
-Жоба осы компьютерде орнатылып, `.env`, дерекқор схемасы мен демо деректері дайын болса:
+Use Node.js 24.15+ within the Node 24 release line and PostgreSQL 18. See [macOS setup](docs/MACOS_SETUP.md) for fresh installation and migration instructions.
 
 ```bash
-cd /Users/muha/Desktop/EduJournal
-brew services start postgresql@18
+npm ci
 npm run dev
-```
-
-PostgreSQL онсыз да қосулы болса, бірінші пәрменді өткізіп жіберуге болады. Сайт http://localhost:3000 мекенжайында ашылады.
-
-Жаңа ортада алғашқы рет орнату үшін:
-
-```bash
-npm install
-cp .env.example .env
-# .env ішіндегі DATABASE_URL параметрін тексеріңіз
-psql --dbname=edujournal_db --file=database/migrations/001_initial_schema.sql
-psql --dbname=edujournal_db --file=database/migrations/002_student_national_id.sql
-psql --set ON_ERROR_STOP=1 --dbname=edujournal_db --file=database/migrations/003_weighted_grading.sql
-psql --set ON_ERROR_STOP=1 --dbname=edujournal_db --file=database/migrations/004_student_schedule.sql
-psql --set ON_ERROR_STOP=1 --dbname=edujournal_db --file=database/migrations/005_remove_legacy_demo_cohort.sql
-psql --set ON_ERROR_STOP=1 --dbname=edujournal_db --file=database/migrations/006_renumber_semesters.sql
-npm run db:seed
-npm run dev
-```
-
-Сайт: http://localhost:3000
-
-`001`–`004` migration-дары схемаға қосымша объектілер қосып, бар жазбаларды сақтайды. `005_remove_legacy_demo_cohort.sql` — бөлек, нақты аталған `CS-21`, `CS-22`, `CS-24` ескі демо топтарын, олардағы аккаунттарды, бағаларды және байланысты демо тапсырмаларды өшіретін destructive migration; басқа дерекқорда қолданар алдында сол топтардың құрамы мен backup-ты тексеріңіз. `006_renumber_semesters.sql` әр оқу жылындағы бұрынғы 2-семестрді 1 деп белгілеп, оның пәндері мен бағаларын сол semester ID-де қалдырады; жаңа бос 2-семестрді бұрынғы күндерімен қалпына келтіреді. Екі кезең бөлек жазба болып қалады және интерфейсте күн аралығымен ажыратылады. Demo seed жаңа алты ИП тобына, пәндерге және мұғалім бекітулеріне дерек қосады. Бар аккаунттың рөлі дұрыс болмаса, seed тоқтайды; құпиясөздерді қайта орнатпайды.
-
-## Демо тіркелгілері
-
-Төмендегі тіркелгілер тек localhost көрсетуге арналған. ЖСН тәрізді сандар **ойдан шығарылған демо идентификаторлар**, шынайы тұлғаның жеке нөмірі емес.
-
-| Рөл | Кіру идентификаторы | Құпиясөз |
-|---|---|---|
-| Әкімші | `admin` | `DemoAdmin2026!` |
-| Мұғалім | `Әлихан Нұрланов` | `DemoTeacher2026!` |
-| Мұғалім | `Мадина Серік` | `DemoTeacher2026!` |
-| Мұғалім | `Ержан Қасымов` | `DemoTeacher2026!` |
-
-Студент демо аккаунттары әдепкі seed-ке қосылмайды: әкімші `/admin/students` ішінен студентті, тобын және уақытша паролін өзі жасайды. Демо парольдер bcrypt арқылы хэштеледі. Нақты аккаунт жасайтын admin API кемінде 8 таңбалы пароль талап етеді; әлсіз демо пароль өндірістік аккаунттарға қолданылмауы керек. Өздігінен тіркелу жоқ. Кіру бетінде студент/оқытушы рөлі автоматты анықталады; әкімші кіруі «Клиенттерді қолдау қызметі» сілтемесінің астында бөлек ашылады. Seed бар аккаунттардың паролін қайта жазбайды; тек рөлі сәйкес келмесе тоқтайды.
-
-## Функциялар
-
-- **Студент:** әкімші берген ЖСН немесе логин + парольмен кіру; семестр бойынша пән карточкалары; әр пәндегі ағымдағы орташа баллдар, екі аралық бақылау, рейтинг, емтихан; пәнді басқанда мұғалімдер бойынша ай/күн/баға кестесі; жеке сабақ кестесі; тек өзінің профилі мен бағалары.
-- **Мұғалім:** аты-жөні + парольмен кіру; тек өзі бекітілген топ/пән/семестр; айлық күнтізбе, күн таңдау, сол күнге тапсырма қосу; студентті аты-жөні бойынша іздеу; 0–100 бағаны сақтау және өңдеу; сақталған бағаларды қайта ашқанда көру.
-- **Әкімші:** логинмен кіру; студент, мұғалім, топ, пән, семестр, тағайындаулар және сабақ кестесін басқару; студент паролін ауыстыру; аккаунт бұғаттау; статистика.
-- Барлық өзгеріс серверлік рөл тексеруі, параметрленген SQL және Origin/Fetch-Site CSRF тексерісі арқылы орындалады.
-
-## VS Code-та PostgreSQL SQL
-
-`database/schema.sql` және migration файлдары — PostgreSQL SQL. MSSQL/SQL Server линтері `TIMESTAMPTZ`, `ON CONFLICT` және PL/pgSQL синтаксисін қате деп көрсетуі мүмкін. `.vscode/extensions.json` PostgreSQL кеңейтімін ұсынады; осы SQL файлдарында MSSQL lint/validation қолданбаңыз. Дерекқорды қарау үшін VS Code PostgreSQL қосылымын немесе pgAdmin ішіндегі `Schemas → public → Tables` тармағын пайдаланыңыз.
-
-## Тексеру
-
-```bash
 npm test
 npm run typecheck
 npm run build
-psql --dbname=edujournal_db --command='\dt'
 ```
 
-## Жобаны қорғауға арналған қысқа түсіндірме
+The dev server is available at http://localhost:3000. Accounts are provisioned by an administrator. A fresh local database can be provisioned with the optional development seed.
 
-EduJournal — студент, мұғалім және әкімші рөлдері бар электронды журнал. Студент өз пәндері мен бағаларын көреді; мұғалім күнтізбеден сабақ күнін таңдап, өзіне бекітілген топқа баға қояды. Nuxt Server API PostgreSQL 18-мен `pg` арқылы параметрленген SQL пайдаланады. Бағалар базаға `UPSERT` арқылы сақталып, орташа балл `AVG()` көмегімен есептеледі. Сессия токені браузерде HTTP-only cookie түрінде, ал оның SHA-256 хэші PostgreSQL-де сақталады.
-# EduJournal
-# EduJournal
+- [Architecture and development examples](docs/ARCHITECTURE.md)
+- [Contributing](CONTRIBUTING.md)
+- [Database reference](docs/DATABASE.md)
+- [API reference](docs/API.md)
+- [Verification results](docs/TEST_RESULTS.md)

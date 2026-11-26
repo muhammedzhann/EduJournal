@@ -1,19 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { H3Event } from 'h3'
-import { query } from './db'
-
-export type UserRole = 'student' | 'teacher' | 'admin'
-
-export interface AuthUser {
-  id: string
-  username: string
-  role: UserRole
-  fullName: string
-  isActive: boolean
-  studentId: string | null
-  teacherId: string | null
-  groupId: string | null
-}
+import type { AppLocale } from '../../shared/constants/locales'
+import type { AuthUser, UserRole } from '../../shared/types/authentication'
+import { query, withTransaction } from './db'
 
 interface AuthUserRow {
   id: string
@@ -24,6 +13,9 @@ interface AuthUserRow {
   student_id: string | null
   teacher_id: string | null
   group_id: string | null
+  avatar_version: string | null
+  show_notifications: boolean | null
+  locale: AppLocale | null
 }
 
 const cookieName = 'edujournal_session'
@@ -49,21 +41,36 @@ function toAuthUser(row: AuthUserRow): AuthUser {
     isActive: row.is_active,
     studentId: row.student_id,
     teacherId: row.teacher_id,
-    groupId: row.group_id
+    groupId: row.group_id,
+    avatarVersion: row.avatar_version,
+    showNotifications: row.show_notifications ?? true,
+    locale: row.locale
   }
 }
 
-export async function createSession(event: H3Event, userId: string) {
+export async function createSession(event: H3Event, userId: string, username: string, passwordHash: string) {
   const config = useRuntimeConfig(event)
   const maxAge = Number(config.sessionMaxAgeSeconds)
   const token = randomBytes(32).toString('base64url')
   const expiresAt = new Date(Date.now() + maxAge * 1000)
 
-  await query(
-    `INSERT INTO public.auth_sessions (user_id, token_hash, expires_at)
-    VALUES ($1, $2, $3)`,
-    [userId, hashToken(token), expiresAt]
-  )
+  const previousToken = getCookie(event, cookieName)
+  await withTransaction(async (client) => {
+    const session = await client.query(
+      `INSERT INTO public.auth_sessions (user_id, token_hash, expires_at)
+       SELECT id, $2, $3 FROM public.users
+       WHERE id = $1 AND is_active AND username = $4 AND password_hash = $5
+       FOR SHARE
+       RETURNING id`,
+      [userId, hashToken(token), expiresAt, username, passwordHash]
+    )
+    if (!session.rows[0]) {
+      throw createError({ statusCode: 401, message: 'Логин немесе құпиясөз қате.' })
+    }
+    if (previousToken) {
+      await client.query('DELETE FROM public.auth_sessions WHERE token_hash = $1', [hashToken(previousToken)])
+    }
+  })
 
   setCookie(event, cookieName, token, {
     httpOnly: true,
@@ -78,10 +85,12 @@ export async function getAuthUserById(userId: string): Promise<AuthUser> {
   const result = await query<AuthUserRow>(
     `SELECT u.id, u.username, u.role,
             COALESCE(s.full_name, t.full_name, u.username) AS full_name,
-            u.is_active, s.id AS student_id, t.id AS teacher_id, s.group_id
+            u.is_active, s.id AS student_id, t.id AS teacher_id, s.group_id,
+            preferences.avatar_updated_at::text AS avatar_version, preferences.show_notifications, preferences.locale
       FROM public.users AS u
       LEFT JOIN public.students AS s ON s.user_id = u.id
       LEFT JOIN public.teachers AS t ON t.user_id = u.id
+      LEFT JOIN public.account_settings AS preferences ON preferences.user_id = u.id
       WHERE u.id = $1 AND u.is_active = TRUE`,
       [userId]
   )
@@ -107,11 +116,13 @@ export async function requireUser(event: H3Event): Promise<AuthUser> {
   const result = await query<AuthUserRow>(
     `SELECT u.id, u.username, u.role,
             COALESCE(s.full_name, t.full_name, u.username) AS full_name,
-            u.is_active, s.id AS student_id, t.id AS teacher_id, s.group_id
+            u.is_active, s.id AS student_id, t.id AS teacher_id, s.group_id,
+            preferences.avatar_updated_at::text AS avatar_version, preferences.show_notifications, preferences.locale
       FROM public.auth_sessions AS session
       JOIN public.users AS u ON u.id = session.user_id
       LEFT JOIN public.students AS s ON s.user_id = u.id
       LEFT JOIN public.teachers AS t ON t.user_id = u.id
+      LEFT JOIN public.account_settings AS preferences ON preferences.user_id = u.id
       WHERE session.token_hash = $1
         AND session.expires_at > CURRENT_TIMESTAMP
         AND u.is_active = TRUE`,

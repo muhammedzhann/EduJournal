@@ -14,11 +14,11 @@ export default defineNuxtConfig({
     sessionMaxAgeSeconds: 60 * 60 * 12
   },
   app: {
+    pageTransition: { name: 'page', mode: 'out-in' },
     head: {
-      title: 'EduJournal — электронды журнал',
       meta: [
-        { name: 'description', content: 'Университеттің электронды журналы' },
-        { name: 'theme-color', content: '#f5f7fb' }
+        { name: 'description', content: 'Студенттер мен оқытушыларға арналған оқу платформасы' },
+        { name: 'theme-color', content: '#f5f5f7' }
       ]
     }
   }
