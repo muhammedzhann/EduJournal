@@ -154,8 +154,8 @@ test('academic workflow persists grades and audit events with server role checks
     const loginPage = await fetch(`${appUrl}/login`)
     assert.equal(loginPage.status, 200)
     const loginHtml = await loginPage.text()
-    assert.doesNotMatch(loginHtml, /<h[12]\b/i)
-    assert.match(loginHtml, /<form\b/)
+    assert.match(loginHtml, /<h1\b[^>]*\bid="login-title"/)
+    assert.match(loginHtml, /<form\b[^>]*\baria-labelledby="login-title"/)
 
     await api('/admin/groups', { cookie: student, status: 403 })
     const oldProfile = await fetch(`${appUrl}/student/profile`, { redirect: 'manual', headers: { Cookie: student } })
